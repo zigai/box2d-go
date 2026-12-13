@@ -29,7 +29,7 @@ type WeldJointDef struct {
 
 // Set the weld joint linear stiffness in Hertz. 0 is rigid.
 func (w WeldJoint) SetLinearHertz(hertz float32) {
-	checkInput(IsValidFloat(hertz), "b2IsValidFloat( hertz )")
+	checkInput(IsValidFloat(hertz) && hertz >= 0.0, "b2IsValidFloat( hertz ) && hertz >= 0.0f")
 
 	world := w.Joint.world
 	if world.recording != nil {
@@ -38,11 +38,6 @@ func (w WeldJoint) SetLinearHertz(hertz float32) {
 			&recArgsWeldJointSetLinearHertz{joint: w.Joint, hertz: hertz},
 		)
 	}
-
-	core.Assert(
-		IsValidFloat(hertz) && hertz >= float32(0.0),
-		"b2IsValidFloat( hertz ) && hertz >= 0.0f",
-	)
 
 	joint := getJointSimCheckType(w.Joint, WeldJointType)
 	joint.weldJoint.linearHertz = hertz
@@ -56,7 +51,10 @@ func (w WeldJoint) LinearHertz() float32 {
 
 // Set the weld joint linear damping ratio (non-dimensional).
 func (w WeldJoint) SetLinearDampingRatio(dampingRatio float32) {
-	checkInput(IsValidFloat(dampingRatio), "b2IsValidFloat( dampingRatio )")
+	checkInput(
+		IsValidFloat(dampingRatio) && dampingRatio >= 0.0,
+		"b2IsValidFloat( dampingRatio ) && dampingRatio >= 0.0f",
+	)
 
 	world := w.Joint.world
 	if world.recording != nil {
@@ -65,11 +63,6 @@ func (w WeldJoint) SetLinearDampingRatio(dampingRatio float32) {
 			&recArgsWeldJointSetLinearDampingRatio{joint: w.Joint, dampingRatio: dampingRatio},
 		)
 	}
-
-	core.Assert(
-		IsValidFloat(dampingRatio) && dampingRatio >= float32(0.0),
-		"b2IsValidFloat( dampingRatio ) && dampingRatio >= 0.0f",
-	)
 
 	joint := getJointSimCheckType(w.Joint, WeldJointType)
 	joint.weldJoint.linearDampingRatio = dampingRatio
@@ -83,7 +76,7 @@ func (w WeldJoint) LinearDampingRatio() float32 {
 
 // Set the weld joint angular stiffness in Hertz. 0 is rigid.
 func (w WeldJoint) SetAngularHertz(hertz float32) {
-	checkInput(IsValidFloat(hertz), "b2IsValidFloat( hertz )")
+	checkInput(IsValidFloat(hertz) && hertz >= 0.0, "b2IsValidFloat( hertz ) && hertz >= 0.0f")
 
 	world := w.Joint.world
 	if world.recording != nil {
@@ -92,11 +85,6 @@ func (w WeldJoint) SetAngularHertz(hertz float32) {
 			&recArgsWeldJointSetAngularHertz{joint: w.Joint, hertz: hertz},
 		)
 	}
-
-	core.Assert(
-		IsValidFloat(hertz) && hertz >= float32(0.0),
-		"b2IsValidFloat( hertz ) && hertz >= 0.0f",
-	)
 
 	joint := getJointSimCheckType(w.Joint, WeldJointType)
 	joint.weldJoint.angularHertz = hertz
@@ -110,7 +98,10 @@ func (w WeldJoint) AngularHertz() float32 {
 
 // Set weld joint angular damping ratio, non-dimensional.
 func (w WeldJoint) SetAngularDampingRatio(dampingRatio float32) {
-	checkInput(IsValidFloat(dampingRatio), "b2IsValidFloat( dampingRatio )")
+	checkInput(
+		IsValidFloat(dampingRatio) && dampingRatio >= 0.0,
+		"b2IsValidFloat( dampingRatio ) && dampingRatio >= 0.0f",
+	)
 
 	world := w.Joint.world
 	if world.recording != nil {
@@ -119,11 +110,6 @@ func (w WeldJoint) SetAngularDampingRatio(dampingRatio float32) {
 			&recArgsWeldJointSetAngularDampingRatio{joint: w.Joint, dampingRatio: dampingRatio},
 		)
 	}
-
-	core.Assert(
-		IsValidFloat(dampingRatio) && dampingRatio >= float32(0.0),
-		"b2IsValidFloat( dampingRatio ) && dampingRatio >= 0.0f",
-	)
 
 	joint := getJointSimCheckType(w.Joint, WeldJointType)
 	joint.weldJoint.angularDampingRatio = dampingRatio

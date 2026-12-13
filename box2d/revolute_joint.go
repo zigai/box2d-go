@@ -79,7 +79,7 @@ func (r RevoluteJoint) SpringEnabled() bool {
 
 // Set the revolute joint spring stiffness in Hertz.
 func (r RevoluteJoint) SetSpringHertz(hertz float32) {
-	checkInput(IsValidFloat(hertz), "b2IsValidFloat( hertz )")
+	checkInput(IsValidFloat(hertz) && hertz >= 0.0, "b2IsValidFloat( hertz ) && hertz >= 0.0f")
 
 	world := r.Joint.world
 	if world.recording != nil {
@@ -101,7 +101,10 @@ func (r RevoluteJoint) SpringHertz() float32 {
 
 // Set the revolute joint spring damping ratio, non-dimensional.
 func (r RevoluteJoint) SetSpringDampingRatio(dampingRatio float32) {
-	checkInput(IsValidFloat(dampingRatio), "b2IsValidFloat( dampingRatio )")
+	checkInput(
+		IsValidFloat(dampingRatio) && dampingRatio >= 0.0,
+		"b2IsValidFloat( dampingRatio ) && dampingRatio >= 0.0f",
+	)
 
 	world := r.Joint.world
 	if world.recording != nil {
@@ -277,7 +280,7 @@ func (r RevoluteJoint) MotorTorque() float32 {
 
 // Set the revolute joint maximum motor torque, usually in newton-meters.
 func (r RevoluteJoint) SetMaxMotorTorque(torque float32) {
-	checkInput(IsValidFloat(torque), "b2IsValidFloat( torque )")
+	checkInput(IsValidFloat(torque) && torque >= 0.0, "b2IsValidFloat( torque ) && torque >= 0.0f")
 
 	world := r.Joint.world
 	if world.recording != nil {

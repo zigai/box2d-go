@@ -1619,6 +1619,12 @@ func (w *World) SetGravity(gravity Vec2) {
 	checkInput(gravity.IsValid(), "b2IsValidVec2( gravity )")
 
 	state := w
+	core.Assert(!state.locked, "world->locked == false")
+
+	if state.locked {
+		return
+	}
+
 	if state.recording != nil {
 		recWriteWorldSetGravity(state.recording, &recArgsWorldSetGravity{gravity: gravity})
 	}

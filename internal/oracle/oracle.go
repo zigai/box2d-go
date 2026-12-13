@@ -17,6 +17,14 @@ import (
 	"testing"
 )
 
+const maxFixtureBytes = 64 << 20
+
+var (
+	errInvalidFixtureConfig = errors.New("oracle: invalid fixture config")
+	errInvalidFixtureName   = errors.New("oracle: invalid fixture name")
+	errFixtureTooLarge      = errors.New("oracle: fixture exceeds size limit")
+)
+
 type Reader struct {
 	t    testing.TB
 	path string
@@ -53,12 +61,20 @@ func Open(tb testing.TB, name string) *Reader {
 // ReadFile returns the decompressed records of fixture name in config
 // ("float" or "double") without checking its provenance; Open checks it.
 func ReadFile(config string, name string) ([]byte, error) {
+	if err := validateFixtureConfig(config); err != nil {
+		return nil, err
+	}
+
+	if err := validateFixtureName(name); err != nil {
+		return nil, err
+	}
+
 	root, err := repoRoot()
 	if err != nil {
 		return nil, err
 	}
 
-	return readGzip(fixturePath(root, config, name))
+	return readFixture(root, config, name)
 }
 
 // Read compares a complete typed capture supplied by a fresh C execution.
@@ -106,8 +122,7 @@ func Read(tb testing.TB, displayPath string, data []byte) *Reader {
 func load(tb testing.TB, name string) ([]byte, int) {
 	tb.Helper()
 
-	if name == "" || path.Clean(name) != name || strings.HasPrefix(name, "/") ||
-		strings.HasPrefix(name, "../") {
+	if err := validateFixtureName(name); err != nil {
 		tb.Fatalf("oracle: invalid fixture name %q", name)
 	}
 
@@ -116,7 +131,7 @@ func load(tb testing.TB, name string) ([]byte, int) {
 		tb.Fatalf("oracle: %v", err)
 	}
 
-	data, err := readGzip(fixturePath(root, config, name))
+	data, err := readFixture(root, config, name)
 	if err != nil {
 		tb.Fatalf(
 			"oracle: cannot read fixture %q: %v\nrun `just oracle` to generate fixtures",
@@ -141,28 +156,70 @@ func load(tb testing.TB, name string) ([]byte, int) {
 	return data, records
 }
 
-func fixturePath(root string, config string, name string) string {
-	return filepath.Join(root, "testdata", "oracle", config, filepath.FromSlash(name)+".jsonl.gz")
+func validateFixtureConfig(cfg string) error {
+	if cfg != "float" && cfg != "double" {
+		return fmt.Errorf("%w: %q", errInvalidFixtureConfig, cfg)
+	}
+
+	return nil
 }
 
-func readGzip(file string) ([]byte, error) {
-	compressed, err := os.ReadFile(file)
-	if err != nil {
-		return nil, fmt.Errorf("read fixture: %w", err)
+func validateFixtureName(name string) error {
+	if name == "" || name == "." || name == ".." || path.Clean(name) != name ||
+		strings.HasPrefix(name, "/") || strings.HasPrefix(name, "../") ||
+		strings.ContainsRune(name, '\\') || strings.ContainsRune(name, '\x00') {
+		return fmt.Errorf("%w: %q", errInvalidFixtureName, name)
 	}
 
-	zr, err := gzip.NewReader(bytes.NewReader(compressed))
+	return nil
+}
+
+func readFixture(root string, cfg string, name string) ([]byte, error) {
+	fixtureDir := filepath.Join(root, "testdata", "oracle", cfg)
+
+	dirRoot, err := os.OpenRoot(fixtureDir)
 	if err != nil {
-		return nil, fmt.Errorf("open gzip stream %s: %w", file, err)
+		return nil, fmt.Errorf("open fixture directory: %w", err)
 	}
 
-	data, err := io.ReadAll(zr)
+	rel := name + ".jsonl.gz"
+
+	file, openErr := dirRoot.Open(rel)
+	if openErr != nil {
+		return nil, errors.Join(fmt.Errorf("read fixture: %w", openErr), dirRoot.Close())
+	}
+
+	data, readErr := readGzipReader(file, rel)
+
+	closeErr := errors.Join(file.Close(), dirRoot.Close())
+	if readErr != nil {
+		return nil, errors.Join(readErr, closeErr)
+	}
+
+	if closeErr != nil {
+		return nil, fmt.Errorf("close fixture: %w", closeErr)
+	}
+
+	return data, nil
+}
+
+func readGzipReader(r io.Reader, name string) ([]byte, error) {
+	zr, err := gzip.NewReader(r)
 	if err != nil {
-		return nil, fmt.Errorf("decompress %s: %w", file, err)
+		return nil, fmt.Errorf("open gzip stream %s: %w", name, err)
+	}
+
+	data, err := io.ReadAll(io.LimitReader(zr, maxFixtureBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("decompress %s: %w", name, err)
+	}
+
+	if len(data) > maxFixtureBytes {
+		return nil, fmt.Errorf("%w: %s", errFixtureTooLarge, name)
 	}
 
 	if err := zr.Close(); err != nil {
-		return nil, fmt.Errorf("close gzip stream %s: %w", file, err)
+		return nil, fmt.Errorf("close gzip stream %s: %w", name, err)
 	}
 
 	return data, nil

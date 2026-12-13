@@ -1144,6 +1144,9 @@ func (b Body) SetTargetTransform(target WorldTransform, timeStep float32, wake b
 	delta := target.Apply(sim.localCenter).Sub(sim.center)
 
 	invTimeStep := 1.0 / timeStep
+	if !IsValidFloat(invTimeStep) {
+		return
+	}
 
 	linearVelocity := delta.Scale(invTimeStep)
 
@@ -1155,6 +1158,10 @@ func (b Body) SetTargetTransform(target WorldTransform, timeStep float32, wake b
 		deltaAngle      = q1.RelativeAngle(q2)
 		angularVelocity = invTimeStep * deltaAngle
 	)
+
+	if !linearVelocity.IsValid() || !IsValidFloat(angularVelocity) {
+		return
+	}
 
 	// Early out if the body is asleep already and the desired movement is small
 	if body.setIndex != awakeSet {

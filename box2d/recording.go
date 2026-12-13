@@ -605,11 +605,17 @@ func recEndRecord(rec *Recording) {
 // Get the recorded bytes, for saving to a file or transmitting. Valid until the
 // next recording call.
 func (r *Recording) Data() []byte {
-	return r.buffer.data[:r.buffer.size]
+	r.lock.Lock()
+	defer r.lock.Unlock()
+
+	return r.buffer.data[:r.buffer.size:r.buffer.size]
 }
 
 // Get the number of recorded bytes.
 func (r *Recording) Size() int {
+	r.lock.Lock()
+	defer r.lock.Unlock()
+
 	return r.buffer.size
 }
 
@@ -624,6 +630,7 @@ func recAccumulateBounds(rec *Recording, bounds AABB) {
 }
 
 func startRecordingIntoBuffer(world *World, recording *Recording) {
+	recording.lock.Lock()
 	recording.buffer.size = 0
 	recording.recordStart = 0
 	recording.haveBounds = false
@@ -649,6 +656,7 @@ func startRecordingIntoBuffer(world *World, recording *Recording) {
 	if computeWorldBounds(world, &seed) {
 		recAccumulateBounds(recording, seed)
 	}
+	recording.lock.Unlock()
 
 	recWriteStateHash(recording, &recArgsStateHash{hash: hashWorldState(world)})
 }
@@ -672,7 +680,13 @@ func stopRecordingInternal(world *World) {
 
 // WriteTo writes the recorded bytes to w.
 func (r *Recording) WriteTo(w io.Writer) (int64, error) {
-	n, err := w.Write(r.Data())
+	r.lock.Lock()
+	data := make([]byte, r.buffer.size)
+	copy(data, r.buffer.data[:r.buffer.size])
+	r.lock.Unlock()
+
+	n, err := w.Write(data)
+
 	return int64(n), err
 }
 

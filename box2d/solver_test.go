@@ -655,3 +655,123 @@ func testSolverScratchSleepingContacts(t *testing.T, workers int) {
 	w.Step(1.0/60.0, 4)
 	checkSolverScratchReleased(t, w)
 }
+
+func TestHugeSpringHertzStaysFinite(t *testing.T) {
+	const hugeHertz float32 = 1e30
+
+	cases := []struct {
+		name  string
+		setup func(w *World, a Body, b Body)
+	}{
+		{
+			name: "revolute",
+			setup: func(w *World, a Body, b Body) {
+				d := DefaultRevoluteJointDef()
+				d.Base.BodyA, d.Base.BodyB = a, b
+				d.EnableSpring, d.Hertz, d.DampingRatio = true, hugeHertz, 1
+				w.CreateRevoluteJoint(&d)
+			},
+		},
+		{
+			name: "distance",
+			setup: func(w *World, a Body, b Body) {
+				d := DefaultDistanceJointDef()
+				d.Base.BodyA, d.Base.BodyB = a, b
+				d.EnableSpring, d.Hertz, d.DampingRatio = true, hugeHertz, 1
+				w.CreateDistanceJoint(&d)
+			},
+		},
+		{
+			name: "prismatic",
+			setup: func(w *World, a Body, b Body) {
+				d := DefaultPrismaticJointDef()
+				d.Base.BodyA, d.Base.BodyB = a, b
+				d.EnableSpring, d.Hertz, d.DampingRatio = true, hugeHertz, 1
+				w.CreatePrismaticJoint(&d)
+			},
+		},
+		{
+			name: "wheel",
+			setup: func(w *World, a Body, b Body) {
+				d := DefaultWheelJointDef()
+				d.Base.BodyA, d.Base.BodyB = a, b
+				d.EnableSpring, d.Hertz, d.DampingRatio = true, hugeHertz, 1
+				w.CreateWheelJoint(&d)
+			},
+		},
+		{
+			name: "weld",
+			setup: func(w *World, a Body, b Body) {
+				d := DefaultWeldJointDef()
+				d.Base.BodyA, d.Base.BodyB = a, b
+				d.LinearHertz, d.LinearDampingRatio = hugeHertz, 1
+				d.AngularHertz, d.AngularDampingRatio = hugeHertz, 1
+				w.CreateWeldJoint(&d)
+			},
+		},
+		{
+			name: "motor",
+			setup: func(w *World, a Body, b Body) {
+				d := DefaultMotorJointDef()
+				d.Base.BodyA, d.Base.BodyB = a, b
+				d.LinearHertz, d.LinearDampingRatio, d.MaxSpringForce = hugeHertz, 1, 100
+				d.AngularHertz, d.AngularDampingRatio, d.MaxSpringTorque = hugeHertz, 1, 100
+				w.CreateMotorJoint(&d)
+			},
+		},
+		{
+			name: "pogo",
+			setup: func(w *World, a Body, b Body) {
+				d := DefaultPogoJointDef()
+				d.Base.BodyA, d.Base.BodyB = a, b
+				d.Normal = Vec2{Y: 1}
+				d.RestLength, d.Hertz, d.DampingRatio = 1, hugeHertz, 1
+				d.MaxCompressionForce, d.MaxTensionForce = 100, 100
+				w.CreatePogoJoint(&d)
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			def := DefaultWorldDef()
+			def.WorkerCount = 1
+
+			w := NewWorld(&def)
+			defer w.Close()
+
+			mk := func(x float64) Body {
+				bd := DefaultBodyDef()
+				bd.Type = DynamicBody
+				bd.Position = Pos{X: posScalar(x), Y: 3}
+				b := w.CreateBody(&bd)
+				sd := DefaultShapeDef()
+				box := MakeBox(0.5, 0.5)
+				b.CreatePolygonShape(&sd, &box)
+
+				return b
+			}
+
+			a, b := mk(0), mk(2)
+			tc.setup(w, a, b)
+
+			for range 30 {
+				w.Step(1.0/60.0, 4)
+			}
+
+			if w.locked {
+				t.Fatal("world remained locked after step")
+			}
+
+			for _, body := range []Body{a, b} {
+				if !body.LinearVelocity().IsValid() || !IsValidFloat(body.AngularVelocity()) {
+					t.Fatalf(
+						"nonfinite velocity v=%v w=%v",
+						body.LinearVelocity(),
+						body.AngularVelocity(),
+					)
+				}
+			}
+		})
+	}
+}

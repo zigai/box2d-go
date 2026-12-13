@@ -63,7 +63,7 @@ func (w WheelJoint) SpringEnabled() bool {
 
 // Set the wheel joint stiffness in Hertz.
 func (w WheelJoint) SetSpringHertz(hertz float32) {
-	checkInput(IsValidFloat(hertz), "b2IsValidFloat( hertz )")
+	checkInput(IsValidFloat(hertz) && hertz >= 0.0, "b2IsValidFloat( hertz ) && hertz >= 0.0f")
 
 	world := w.Joint.world
 	if world.recording != nil {
@@ -85,7 +85,10 @@ func (w WheelJoint) SpringHertz() float32 {
 
 // Set the wheel joint damping ratio, non-dimensional.
 func (w WheelJoint) SetSpringDampingRatio(dampingRatio float32) {
-	checkInput(IsValidFloat(dampingRatio), "b2IsValidFloat( dampingRatio )")
+	checkInput(
+		IsValidFloat(dampingRatio) && dampingRatio >= 0.0,
+		"b2IsValidFloat( dampingRatio ) && dampingRatio >= 0.0f",
+	)
 
 	world := w.Joint.world
 	if world.recording != nil {
@@ -216,7 +219,7 @@ func (w WheelJoint) MotorTorque() float32 {
 
 // Set the wheel joint maximum motor torque, usually in newton-meters.
 func (w WheelJoint) SetMaxMotorTorque(torque float32) {
-	checkInput(IsValidFloat(torque), "b2IsValidFloat( torque )")
+	checkInput(IsValidFloat(torque) && torque >= 0.0, "b2IsValidFloat( torque ) && torque >= 0.0f")
 
 	world := w.Joint.world
 	if world.recording != nil {

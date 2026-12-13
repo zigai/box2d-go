@@ -86,7 +86,10 @@ func (m MotorJoint) AngularVelocity() float32 {
 
 // Set the motor joint maximum torque, usually in newton-meters.
 func (m MotorJoint) SetMaxVelocityTorque(maxTorque float32) {
-	checkInput(IsValidFloat(maxTorque), "b2IsValidFloat( maxTorque )")
+	checkInput(
+		IsValidFloat(maxTorque) && maxTorque >= 0.0,
+		"b2IsValidFloat( maxTorque ) && maxTorque >= 0.0f",
+	)
 
 	world := m.Joint.world
 	if world.recording != nil {
@@ -109,7 +112,10 @@ func (m MotorJoint) MaxVelocityTorque() float32 {
 
 // Set the motor joint maximum force, usually in newtons.
 func (m MotorJoint) SetMaxVelocityForce(maxForce float32) {
-	checkInput(IsValidFloat(maxForce), "b2IsValidFloat( maxForce )")
+	checkInput(
+		IsValidFloat(maxForce) && maxForce >= 0.0,
+		"b2IsValidFloat( maxForce ) && maxForce >= 0.0f",
+	)
 
 	world := m.Joint.world
 	if world.recording != nil {
@@ -132,7 +138,7 @@ func (m MotorJoint) MaxVelocityForce() float32 {
 
 // Set the spring linear hertz stiffness.
 func (m MotorJoint) SetLinearHertz(hertz float32) {
-	checkInput(IsValidFloat(hertz), "b2IsValidFloat( hertz )")
+	checkInput(IsValidFloat(hertz) && hertz >= 0.0, "b2IsValidFloat( hertz ) && hertz >= 0.0f")
 
 	world := m.Joint.world
 	if world.recording != nil {
@@ -155,7 +161,10 @@ func (m MotorJoint) LinearHertz() float32 {
 
 // Set the spring linear damping ratio. Use 1.0 for critical damping.
 func (m MotorJoint) SetLinearDampingRatio(damping float32) {
-	checkInput(IsValidFloat(damping), "b2IsValidFloat( damping )")
+	checkInput(
+		IsValidFloat(damping) && damping >= 0.0,
+		"b2IsValidFloat( damping ) && damping >= 0.0f",
+	)
 
 	world := m.Joint.world
 	if world.recording != nil {
@@ -178,7 +187,7 @@ func (m MotorJoint) LinearDampingRatio() float32 {
 
 // Set the spring angular hertz stiffness.
 func (m MotorJoint) SetAngularHertz(hertz float32) {
-	checkInput(IsValidFloat(hertz), "b2IsValidFloat( hertz )")
+	checkInput(IsValidFloat(hertz) && hertz >= 0.0, "b2IsValidFloat( hertz ) && hertz >= 0.0f")
 
 	world := m.Joint.world
 	if world.recording != nil {
@@ -201,7 +210,10 @@ func (m MotorJoint) AngularHertz() float32 {
 
 // Set the spring angular damping ratio. Use 1.0 for critical damping.
 func (m MotorJoint) SetAngularDampingRatio(damping float32) {
-	checkInput(IsValidFloat(damping), "b2IsValidFloat( damping )")
+	checkInput(
+		IsValidFloat(damping) && damping >= 0.0,
+		"b2IsValidFloat( damping ) && damping >= 0.0f",
+	)
 
 	world := m.Joint.world
 	if world.recording != nil {

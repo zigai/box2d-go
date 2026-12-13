@@ -295,6 +295,15 @@ func MakeRoundedBox(halfWidth float32, halfHeight float32, radius float32) Polyg
 // @param center the local center of the box
 // @param rotation the local rotation of the box.
 func MakeOffsetBox(halfWidth float32, halfHeight float32, center Vec2, rotation Rot) Polygon {
+	core.Assert(
+		IsValidFloat(halfWidth) && halfWidth > 0.0,
+		"b2IsValidFloat( halfWidth ) && halfWidth > 0.0f",
+	)
+	core.Assert(
+		IsValidFloat(halfHeight) && halfHeight > 0.0,
+		"b2IsValidFloat( halfHeight ) && halfHeight > 0.0f",
+	)
+
 	xf := Transform{center, rotation}
 
 	var shape Polygon
@@ -327,6 +336,14 @@ func MakeOffsetRoundedBox(
 	rotation Rot,
 	radius float32,
 ) Polygon {
+	core.Assert(
+		IsValidFloat(halfWidth) && halfWidth > 0.0,
+		"b2IsValidFloat( halfWidth ) && halfWidth > 0.0f",
+	)
+	core.Assert(
+		IsValidFloat(halfHeight) && halfHeight > 0.0,
+		"b2IsValidFloat( halfHeight ) && halfHeight > 0.0f",
+	)
 	core.Assert(IsValidFloat(radius) && radius >= 0.0, "b2IsValidFloat( radius ) && radius >= 0.0f")
 
 	xf := Transform{center, rotation}

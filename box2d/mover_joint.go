@@ -46,7 +46,10 @@ func (m MoverJoint) LinearVelocity() Vec2 {
 
 // Set the motor joint maximum force, usually in newtons.
 func (m MoverJoint) SetMaxVelocityForce(maxForce Vec2) {
-	checkInput(maxForce.IsValid(), "b2IsValidVec2( maxForce )")
+	checkInput(
+		maxForce.IsValid() && maxForce.X >= 0.0 && maxForce.Y >= 0.0,
+		"b2IsValidVec2( maxForce ) && maxForce.x >= 0.0f && maxForce.y >= 0.0f",
+	)
 
 	world := m.Joint.world
 	if world.recording != nil {

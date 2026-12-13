@@ -10,11 +10,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/zigai/box2d-go/box2d"
@@ -2108,4 +2112,54 @@ func TestRecordingTransformFixtures(t *testing.T) {
 			recordingCheckFixtureHashes(t, trace)
 		})
 	}
+}
+
+func TestRecordingAccessorsConcurrentWithStep(t *testing.T) {
+	wd := box2d.DefaultWorldDef()
+	wd.WorkerCount = 4
+
+	w := box2d.NewWorld(&wd)
+	defer w.Close()
+
+	bd := box2d.DefaultBodyDef()
+	bd.Type = box2d.DynamicBody
+	bd.Position = box2d.Pos{Y: 3}
+	box := box2d.MakeBox(0.5, 0.5)
+	sd := box2d.DefaultShapeDef()
+	w.CreateBody(&bd).CreatePolygonShape(&sd, &box)
+
+	rec := box2d.NewRecording(0)
+
+	w.StartRecording(rec)
+	defer w.StopRecording()
+
+	done := new(atomic.Bool)
+	started := make(chan struct{})
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		close(started)
+
+		for range 300 {
+			w.Step(1.0/60, 4)
+		}
+
+		done.Store(true)
+	})
+
+	<-started
+
+	for !done.Load() {
+		_ = rec.Data()
+		_ = rec.Size()
+
+		if _, err := rec.WriteTo(io.Discard); err != nil {
+			t.Fatal(err)
+		}
+
+		runtime.Gosched()
+	}
+
+	wg.Wait()
 }

@@ -67,7 +67,7 @@ func (p PrismaticJoint) SpringEnabled() bool {
 // This should usually be less than a quarter of the simulation rate. For example, if the simulation
 // runs at 60Hz then the joint stiffness should be 15Hz or less.
 func (p PrismaticJoint) SetSpringHertz(hertz float32) {
-	checkInput(IsValidFloat(hertz), "b2IsValidFloat( hertz )")
+	checkInput(IsValidFloat(hertz) && hertz >= 0.0, "b2IsValidFloat( hertz ) && hertz >= 0.0f")
 
 	world := p.Joint.world
 	if world.recording != nil {
@@ -89,7 +89,10 @@ func (p PrismaticJoint) SpringHertz() float32 {
 
 // Set the prismatic joint damping ratio (non-dimensional).
 func (p PrismaticJoint) SetSpringDampingRatio(dampingRatio float32) {
-	checkInput(IsValidFloat(dampingRatio), "b2IsValidFloat( dampingRatio )")
+	checkInput(
+		IsValidFloat(dampingRatio) && dampingRatio >= 0.0,
+		"b2IsValidFloat( dampingRatio ) && dampingRatio >= 0.0f",
+	)
 
 	world := p.Joint.world
 	if world.recording != nil {
@@ -242,7 +245,7 @@ func (p PrismaticJoint) MotorForce() float32 {
 
 // Set the prismatic joint maximum motor force, usually in newtons.
 func (p PrismaticJoint) SetMaxMotorForce(force float32) {
-	checkInput(IsValidFloat(force), "b2IsValidFloat( force )")
+	checkInput(IsValidFloat(force) && force >= 0.0, "b2IsValidFloat( force ) && force >= 0.0f")
 
 	world := p.Joint.world
 	if world.recording != nil {
@@ -642,86 +645,44 @@ func solvePrismaticJoint(base *jointSim, context *stepContext, useBias bool) {
 		)
 
 		// Lower limit
-		{
-			separation := translation - joint.lowerTranslation
-
-			if separation < speculativeDistance {
-				bias, massScale, impulseScale := prismaticLimitBias(
-					separation,
-					context.invH,
-					useBias,
-					softness,
-				)
-
-				oldImpulse := joint.lowerImpulse
-				velocityError := axisA.Dot(vB.Sub(vA)) + float32(a2*wB) - float32(a1*wA)
-				deltaImpulse := float32(
-					float32(-axialMass*massScale)*(velocityError+bias),
-				) - float32(
-					impulseScale*oldImpulse,
-				)
-				joint.lowerImpulse = maxFloat(oldImpulse+deltaImpulse, float32(0.0))
-				deltaImpulse = joint.lowerImpulse - oldImpulse
-
-				impulseVector := Vec2{
-					X: float32(deltaImpulse * axisA.X),
-					Y: float32(deltaImpulse * axisA.Y),
-				}
-				angularImpulseA := float32(deltaImpulse * a1)
-				angularImpulseB := float32(deltaImpulse * a2)
-
-				vA = vA.MulSub(mA, impulseVector)
-				wA -= float32(iA * angularImpulseA)
-				vB = vB.MulAdd(mB, impulseVector)
-				wB += float32(iB * angularImpulseB)
-			} else {
-				joint.lowerImpulse = float32(0.0)
-			}
-		}
+		vA, wA, vB, wB = solvePrismaticLimit(
+			base,
+			translation-joint.lowerTranslation,
+			speculativeDistance,
+			context.invH,
+			useBias,
+			axialMass,
+			axisA,
+			a1,
+			a2,
+			vA,
+			wA,
+			vB,
+			wB,
+			&joint.lowerImpulse,
+			false,
+		)
 
 		// Upper limit
 		// Note: signs are flipped to keep C positive when the constraint is satisfied.
 		// This also keeps the impulse positive when the limit is active.
-		{
-			// sign flipped
-			separation := joint.upperTranslation - translation
-
-			if separation < speculativeDistance {
-				bias, massScale, impulseScale := prismaticLimitBias(
-					separation,
-					context.invH,
-					useBias,
-					softness,
-				)
-
-				oldImpulse := joint.upperImpulse
-
-				// sign flipped
-				velocityError := axisA.Dot(vA.Sub(vB)) + float32(a1*wA) - float32(a2*wB)
-				deltaImpulse := float32(
-					float32(-axialMass*massScale)*(velocityError+bias),
-				) - float32(
-					impulseScale*oldImpulse,
-				)
-				joint.upperImpulse = maxFloat(oldImpulse+deltaImpulse, float32(0.0))
-				deltaImpulse = joint.upperImpulse - oldImpulse
-
-				impulseVector := Vec2{
-					X: float32(deltaImpulse * axisA.X),
-					Y: float32(deltaImpulse * axisA.Y),
-				}
-				angularImpulseA := float32(deltaImpulse * a1)
-				angularImpulseB := float32(deltaImpulse * a2)
-
-				// sign flipped
-				vA = vA.MulAdd(mA, impulseVector)
-				wA += float32(iA * angularImpulseA)
-				vB = vB.MulSub(mB, impulseVector)
-				wB -= float32(iB * angularImpulseB)
-			} else {
-				joint.upperImpulse = float32(0.0)
-			}
-		}
+		vA, wA, vB, wB = solvePrismaticLimit(
+			base,
+			joint.upperTranslation-translation,
+			speculativeDistance,
+			context.invH,
+			useBias,
+			axialMass,
+			axisA,
+			a1,
+			a2,
+			vA,
+			wA,
+			vB,
+			wB,
+			&joint.upperImpulse,
+			true,
+		)
 	}
 
 	// Solve the prismatic constraint in block form
@@ -887,4 +848,70 @@ func prismaticLimitBias(
 	}
 
 	return 0.0, 1.0, 0.0
+}
+
+func solvePrismaticLimit(
+	base *jointSim,
+	separation float32,
+	speculativeDistance float32,
+	invH float32,
+	useBias bool,
+	axialMass float32,
+	axisA Vec2,
+	a1 float32,
+	a2 float32,
+	vA Vec2,
+	wA float32,
+	vB Vec2,
+	wB float32,
+	impulse *float32,
+	upper bool,
+) (Vec2, float32, Vec2, float32) {
+	if separation >= speculativeDistance {
+		*impulse = float32(0.0)
+		return vA, wA, vB, wB
+	}
+
+	bias, massScale, impulseScale := prismaticLimitBias(
+		separation,
+		invH,
+		useBias,
+		base.constraintSoftness,
+	)
+
+	oldImpulse := *impulse
+
+	var velocityError float32
+	if upper {
+		velocityError = axisA.Dot(vA.Sub(vB)) + float32(a1*wA) - float32(a2*wB)
+	} else {
+		velocityError = axisA.Dot(vB.Sub(vA)) + float32(a2*wB) - float32(a1*wA)
+	}
+
+	deltaImpulse := float32(
+		float32(-axialMass*massScale)*(velocityError+bias),
+	) - float32(
+		impulseScale*oldImpulse,
+	)
+	*impulse = maxFloat(oldImpulse+deltaImpulse, float32(0.0))
+	deltaImpulse = *impulse - oldImpulse
+
+	impulseVector := Vec2{
+		X: float32(deltaImpulse * axisA.X),
+		Y: float32(deltaImpulse * axisA.Y),
+	}
+	angularImpulseA := float32(deltaImpulse * a1)
+	angularImpulseB := float32(deltaImpulse * a2)
+
+	if upper {
+		return vA.MulAdd(base.invMassA, impulseVector),
+			wA + float32(base.invIA*angularImpulseA),
+			vB.MulSub(base.invMassB, impulseVector),
+			wB - float32(base.invIB*angularImpulseB)
+	}
+
+	return vA.MulSub(base.invMassA, impulseVector),
+		wA - float32(base.invIA*angularImpulseA),
+		vB.MulAdd(base.invMassB, impulseVector),
+		wB + float32(base.invIB*angularImpulseB)
 }

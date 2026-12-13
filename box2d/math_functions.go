@@ -561,8 +561,15 @@ func SpringDamper(
 ) float32 {
 	omega := 2 * Pi * hertz
 	omegaH := omega * timeStep
+	res := (velocity - float32(omega*omegaH*position)) /
+		(1 + float32(2*dampingRatio*omegaH) + float32(omegaH*omegaH))
 
-	return (velocity - float32(omega*omegaH*position)) / (1 + float32(2*dampingRatio*omegaH) + float32(omegaH*omegaH))
+	if springDamperOverflowed(omega, omegaH, dampingRatio, res) &&
+		springDamperF64Eligible(hertz, dampingRatio, position, velocity, timeStep) {
+		return springDamperF64(hertz, dampingRatio, position, velocity, timeStep)
+	}
+
+	return res
 }
 
 // Is this a valid number? Not NaN or infinity.
@@ -801,4 +808,40 @@ func clampFloat(a float32, lower float32, upper float32) float32 {
 	}
 
 	return a
+}
+
+func springDamperOverflowed(
+	omega float32,
+	omegaH float32,
+	dampingRatio float32,
+	res float32,
+) bool {
+	return !IsValidFloat(omega) || !IsValidFloat(omegaH) || !IsValidFloat(omega*omegaH) ||
+		!IsValidFloat(omegaH*omegaH) || !IsValidFloat(2*dampingRatio*omegaH) || !IsValidFloat(res)
+}
+
+func springDamperF64Eligible(
+	hertz float32,
+	dampingRatio float32,
+	position float32,
+	velocity float32,
+	timeStep float32,
+) bool {
+	return IsValidFloat(hertz) && IsValidFloat(dampingRatio) && IsValidFloat(position) &&
+		IsValidFloat(velocity) && IsValidFloat(timeStep) && timeStep > 0
+}
+
+func springDamperF64(
+	hertz float32,
+	dampingRatio float32,
+	position float32,
+	velocity float32,
+	timeStep float32,
+) float32 {
+	omega64 := 2 * float64(Pi) * float64(hertz)
+	omegaH64 := omega64 * float64(timeStep)
+	num64 := float64(velocity) - omega64*omegaH64*float64(position)
+	den64 := 1 + 2*float64(dampingRatio)*omegaH64 + omegaH64*omegaH64
+
+	return float32(num64 / den64)
 }

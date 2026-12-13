@@ -610,11 +610,20 @@ func (w *World) CreateDistanceJoint(def *DistanceJointDef) DistanceJoint {
 		IsValidFloat(def.Length) && def.Length > 0.0,
 		"b2IsValidFloat( def->length ) && def->length > 0.0f",
 	)
-	checkInput(IsValidFloat(def.Hertz), "b2IsValidFloat( def->hertz )")
-	checkInput(IsValidFloat(def.DampingRatio), "b2IsValidFloat( def->dampingRatio )")
+	checkInput(
+		IsValidFloat(def.Hertz) && def.Hertz >= 0.0,
+		"b2IsValidFloat( def->hertz ) && def->hertz >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.DampingRatio) && def.DampingRatio >= 0.0,
+		"b2IsValidFloat( def->dampingRatio ) && def->dampingRatio >= 0.0f",
+	)
 	checkInput(IsValidFloat(def.MinLength), "b2IsValidFloat( def->minLength )")
 	checkInput(IsValidFloat(def.MaxLength), "b2IsValidFloat( def->maxLength )")
-	checkInput(IsValidFloat(def.MaxMotorForce), "b2IsValidFloat( def->maxMotorForce )")
+	checkInput(
+		IsValidFloat(def.MaxMotorForce) && def.MaxMotorForce >= 0.0,
+		"b2IsValidFloat( def->maxMotorForce ) && def->maxMotorForce >= 0.0f",
+	)
 	checkInput(IsValidFloat(def.MotorSpeed), "b2IsValidFloat( def->motorSpeed )")
 	checkInput(IsValidFloat(def.LowerSpringForce), "b2IsValidFloat( def->lowerSpringForce )")
 	checkInput(IsValidFloat(def.UpperSpringForce), "b2IsValidFloat( def->upperSpringForce )")
@@ -699,15 +708,39 @@ func (w *World) CreateMotorJoint(def *MotorJointDef) MotorJoint {
 	checkInput(def.internalValue == secretCookie, "def->internalValue == B2_SECRET_COOKIE")
 	checkInput(isValidJointDef(&def.Base), "b2IsValidJointDef( &def->base )")
 	checkInput(def.LinearVelocity.IsValid(), "b2IsValidVec2( def->linearVelocity )")
-	checkInput(IsValidFloat(def.MaxVelocityForce), "b2IsValidFloat( def->maxVelocityForce )")
+	checkInput(
+		IsValidFloat(def.MaxVelocityForce) && def.MaxVelocityForce >= 0.0,
+		"b2IsValidFloat( def->maxVelocityForce ) && def->maxVelocityForce >= 0.0f",
+	)
 	checkInput(IsValidFloat(def.AngularVelocity), "b2IsValidFloat( def->angularVelocity )")
-	checkInput(IsValidFloat(def.MaxVelocityTorque), "b2IsValidFloat( def->maxVelocityTorque )")
-	checkInput(IsValidFloat(def.LinearHertz), "b2IsValidFloat( def->linearHertz )")
-	checkInput(IsValidFloat(def.LinearDampingRatio), "b2IsValidFloat( def->linearDampingRatio )")
-	checkInput(IsValidFloat(def.MaxSpringForce), "b2IsValidFloat( def->maxSpringForce )")
-	checkInput(IsValidFloat(def.AngularHertz), "b2IsValidFloat( def->angularHertz )")
-	checkInput(IsValidFloat(def.AngularDampingRatio), "b2IsValidFloat( def->angularDampingRatio )")
-	checkInput(IsValidFloat(def.MaxSpringTorque), "b2IsValidFloat( def->maxSpringTorque )")
+	checkInput(
+		IsValidFloat(def.MaxVelocityTorque) && def.MaxVelocityTorque >= 0.0,
+		"b2IsValidFloat( def->maxVelocityTorque ) && def->maxVelocityTorque >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.LinearHertz) && def.LinearHertz >= 0.0,
+		"b2IsValidFloat( def->linearHertz ) && def->linearHertz >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.LinearDampingRatio) && def.LinearDampingRatio >= 0.0,
+		"b2IsValidFloat( def->linearDampingRatio ) && def->linearDampingRatio >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.MaxSpringForce) && def.MaxSpringForce >= 0.0,
+		"b2IsValidFloat( def->maxSpringForce ) && def->maxSpringForce >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.AngularHertz) && def.AngularHertz >= 0.0,
+		"b2IsValidFloat( def->angularHertz ) && def->angularHertz >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.AngularDampingRatio) && def.AngularDampingRatio >= 0.0,
+		"b2IsValidFloat( def->angularDampingRatio ) && def->angularDampingRatio >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.MaxSpringTorque) && def.MaxSpringTorque >= 0.0,
+		"b2IsValidFloat( def->maxSpringTorque ) && def->maxSpringTorque >= 0.0f",
+	)
 
 	world := w
 
@@ -748,7 +781,11 @@ func (w *World) CreateMoverJoint(def *MoverJointDef) MoverJoint {
 	checkInput(def.internalValue == secretCookie, "def->internalValue == B2_SECRET_COOKIE")
 	checkInput(isValidJointDef(&def.Base), "b2IsValidJointDef( &def->base )")
 	checkInput(def.LinearVelocity.IsValid(), "b2IsValidVec2( def->linearVelocity )")
-	checkInput(def.MaxVelocityForce.IsValid(), "b2IsValidVec2( def->maxVelocityForce )")
+	checkInput(
+		def.MaxVelocityForce.IsValid() && def.MaxVelocityForce.X >= 0.0 &&
+			def.MaxVelocityForce.Y >= 0.0,
+		"b2IsValidVec2( def->maxVelocityForce ) && def->maxVelocityForce.x >= 0.0f && def->maxVelocityForce.y >= 0.0f",
+	)
 
 	world := w
 
@@ -843,12 +880,21 @@ func (w *World) CreatePogoJoint(def *PogoJointDef) PogoJoint {
 func (w *World) CreatePrismaticJoint(def *PrismaticJointDef) PrismaticJoint {
 	checkInput(def.internalValue == secretCookie, "def->internalValue == B2_SECRET_COOKIE")
 	checkInput(isValidJointDef(&def.Base), "b2IsValidJointDef( &def->base )")
-	checkInput(IsValidFloat(def.Hertz), "b2IsValidFloat( def->hertz )")
-	checkInput(IsValidFloat(def.DampingRatio), "b2IsValidFloat( def->dampingRatio )")
+	checkInput(
+		IsValidFloat(def.Hertz) && def.Hertz >= 0.0,
+		"b2IsValidFloat( def->hertz ) && def->hertz >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.DampingRatio) && def.DampingRatio >= 0.0,
+		"b2IsValidFloat( def->dampingRatio ) && def->dampingRatio >= 0.0f",
+	)
 	checkInput(IsValidFloat(def.TargetTranslation), "b2IsValidFloat( def->targetTranslation )")
 	checkInput(IsValidFloat(def.LowerTranslation), "b2IsValidFloat( def->lowerTranslation )")
 	checkInput(IsValidFloat(def.UpperTranslation), "b2IsValidFloat( def->upperTranslation )")
-	checkInput(IsValidFloat(def.MaxMotorForce), "b2IsValidFloat( def->maxMotorForce )")
+	checkInput(
+		IsValidFloat(def.MaxMotorForce) && def.MaxMotorForce >= 0.0,
+		"b2IsValidFloat( def->maxMotorForce ) && def->maxMotorForce >= 0.0f",
+	)
 	checkInput(IsValidFloat(def.MotorSpeed), "b2IsValidFloat( def->motorSpeed )")
 	core.Assert(
 		def.LowerTranslation <= def.UpperTranslation,
@@ -901,11 +947,20 @@ func (w *World) CreateRevoluteJoint(def *RevoluteJointDef) RevoluteJoint {
 	checkInput(def.internalValue == secretCookie, "def->internalValue == B2_SECRET_COOKIE")
 	checkInput(isValidJointDef(&def.Base), "b2IsValidJointDef( &def->base )")
 	checkInput(IsValidFloat(def.TargetAngle), "b2IsValidFloat( def->targetAngle )")
-	checkInput(IsValidFloat(def.Hertz), "b2IsValidFloat( def->hertz )")
-	checkInput(IsValidFloat(def.DampingRatio), "b2IsValidFloat( def->dampingRatio )")
+	checkInput(
+		IsValidFloat(def.Hertz) && def.Hertz >= 0.0,
+		"b2IsValidFloat( def->hertz ) && def->hertz >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.DampingRatio) && def.DampingRatio >= 0.0,
+		"b2IsValidFloat( def->dampingRatio ) && def->dampingRatio >= 0.0f",
+	)
 	checkInput(IsValidFloat(def.LowerAngle), "b2IsValidFloat( def->lowerAngle )")
 	checkInput(IsValidFloat(def.UpperAngle), "b2IsValidFloat( def->upperAngle )")
-	checkInput(IsValidFloat(def.MaxMotorTorque), "b2IsValidFloat( def->maxMotorTorque )")
+	checkInput(
+		IsValidFloat(def.MaxMotorTorque) && def.MaxMotorTorque >= 0.0,
+		"b2IsValidFloat( def->maxMotorTorque ) && def->maxMotorTorque >= 0.0f",
+	)
 	checkInput(IsValidFloat(def.MotorSpeed), "b2IsValidFloat( def->motorSpeed )")
 	core.Assert(def.LowerAngle <= def.UpperAngle, "def->lowerAngle <= def->upperAngle")
 
@@ -960,10 +1015,22 @@ func (w *World) CreateRevoluteJoint(def *RevoluteJointDef) RevoluteJoint {
 func (w *World) CreateWeldJoint(def *WeldJointDef) WeldJoint {
 	checkInput(def.internalValue == secretCookie, "def->internalValue == B2_SECRET_COOKIE")
 	checkInput(isValidJointDef(&def.Base), "b2IsValidJointDef( &def->base )")
-	checkInput(IsValidFloat(def.LinearHertz), "b2IsValidFloat( def->linearHertz )")
-	checkInput(IsValidFloat(def.AngularHertz), "b2IsValidFloat( def->angularHertz )")
-	checkInput(IsValidFloat(def.LinearDampingRatio), "b2IsValidFloat( def->linearDampingRatio )")
-	checkInput(IsValidFloat(def.AngularDampingRatio), "b2IsValidFloat( def->angularDampingRatio )")
+	checkInput(
+		IsValidFloat(def.LinearHertz) && def.LinearHertz >= 0.0,
+		"b2IsValidFloat( def->linearHertz ) && def->linearHertz >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.AngularHertz) && def.AngularHertz >= 0.0,
+		"b2IsValidFloat( def->angularHertz ) && def->angularHertz >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.LinearDampingRatio) && def.LinearDampingRatio >= 0.0,
+		"b2IsValidFloat( def->linearDampingRatio ) && def->linearDampingRatio >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.AngularDampingRatio) && def.AngularDampingRatio >= 0.0,
+		"b2IsValidFloat( def->angularDampingRatio ) && def->angularDampingRatio >= 0.0f",
+	)
 
 	world := w
 
@@ -1000,11 +1067,20 @@ func (w *World) CreateWeldJoint(def *WeldJointDef) WeldJoint {
 func (w *World) CreateWheelJoint(def *WheelJointDef) WheelJoint {
 	checkInput(def.internalValue == secretCookie, "def->internalValue == B2_SECRET_COOKIE")
 	checkInput(isValidJointDef(&def.Base), "b2IsValidJointDef( &def->base )")
-	checkInput(IsValidFloat(def.Hertz), "b2IsValidFloat( def->hertz )")
-	checkInput(IsValidFloat(def.DampingRatio), "b2IsValidFloat( def->dampingRatio )")
+	checkInput(
+		IsValidFloat(def.Hertz) && def.Hertz >= 0.0,
+		"b2IsValidFloat( def->hertz ) && def->hertz >= 0.0f",
+	)
+	checkInput(
+		IsValidFloat(def.DampingRatio) && def.DampingRatio >= 0.0,
+		"b2IsValidFloat( def->dampingRatio ) && def->dampingRatio >= 0.0f",
+	)
 	checkInput(IsValidFloat(def.LowerTranslation), "b2IsValidFloat( def->lowerTranslation )")
 	checkInput(IsValidFloat(def.UpperTranslation), "b2IsValidFloat( def->upperTranslation )")
-	checkInput(IsValidFloat(def.MaxMotorTorque), "b2IsValidFloat( def->maxMotorTorque )")
+	checkInput(
+		IsValidFloat(def.MaxMotorTorque) && def.MaxMotorTorque >= 0.0,
+		"b2IsValidFloat( def->maxMotorTorque ) && def->maxMotorTorque >= 0.0f",
+	)
 	checkInput(IsValidFloat(def.MotorSpeed), "b2IsValidFloat( def->motorSpeed )")
 	core.Assert(
 		def.LowerTranslation <= def.UpperTranslation,

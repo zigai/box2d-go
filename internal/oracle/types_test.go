@@ -70,7 +70,7 @@ func TestTypesRealCaptureComparisonIsReadOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	capture, err := readGzip(fixturePath(root, config, "types"))
+	capture, err := readFixture(root, config, "types")
 	if err != nil {
 		t.Fatal(err)
 	}

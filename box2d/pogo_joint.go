@@ -67,7 +67,7 @@ func (p PogoJoint) SpringHertz() float32 {
 
 // Set the spring stiffness in Hertz.
 func (p PogoJoint) SetSpringHertz(hertz float32) {
-	checkInput(IsValidFloat(hertz), "b2IsValidFloat( hertz )")
+	checkInput(IsValidFloat(hertz) && hertz >= 0.0, "b2IsValidFloat( hertz ) && hertz >= 0.0f")
 
 	world := p.Joint.world
 	if world.recording != nil {
@@ -83,7 +83,10 @@ func (p PogoJoint) SetSpringHertz(hertz float32) {
 
 // Set the spring damping ratio, non-dimensional.
 func (p PogoJoint) SetSpringDampingRatio(dampingRatio float32) {
-	checkInput(IsValidFloat(dampingRatio), "b2IsValidFloat( dampingRatio )")
+	checkInput(
+		IsValidFloat(dampingRatio) && dampingRatio >= 0.0,
+		"b2IsValidFloat( dampingRatio ) && dampingRatio >= 0.0f",
+	)
 
 	world := p.Joint.world
 	if world.recording != nil {

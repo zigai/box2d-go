@@ -2,7 +2,9 @@ package oracle
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -767,5 +769,70 @@ func checkComparisonInputsUnchanged(
 	if !os.SameFile(before, after) || before.Mode() != after.Mode() ||
 		!before.ModTime().Equal(after.ModTime()) {
 		t.Fatal("comparison replaced or modified the read-only baseline")
+	}
+}
+
+func TestReadFileContainmentAndLimits(t *testing.T) {
+	for _, cfg := range []string{"", "../float", "other", "float/sub"} {
+		if _, err := ReadFile(cfg, "world/HelloWorld"); !errors.Is(err, errInvalidFixtureConfig) {
+			t.Errorf("ReadFile(%q, ...) err = %v, want errInvalidFixtureConfig", cfg, err)
+		}
+	}
+
+	for _, name := range []string{"", ".", "..", "../x", "/abs", "a/../b", `a\b`, "a//b"} {
+		if _, err := ReadFile("float", name); !errors.Is(err, errInvalidFixtureName) {
+			t.Errorf("ReadFile(float, %q) err = %v, want errInvalidFixtureName", name, err)
+		}
+	}
+
+	tmpRoot := t.TempDir()
+	outsideFile := filepath.Join(tmpRoot, "secret.jsonl.gz")
+
+	var gzBuf bytes.Buffer
+
+	gw := gzip.NewWriter(&gzBuf)
+	if _, err := gw.Write([]byte("SECRET\n")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := gw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(outsideFile, gzBuf.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	fixtureDir := filepath.Join(tmpRoot, "testdata", "oracle", "float")
+	if err := os.MkdirAll(fixtureDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	symlinkPath := filepath.Join(fixtureDir, "escape.jsonl.gz")
+	if err := os.Symlink(outsideFile, symlinkPath); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := readFixture(tmpRoot, "float", "escape"); err == nil {
+		t.Fatal("readFixture followed symlink outside fixture directory")
+	}
+
+	var bomb bytes.Buffer
+
+	bw := gzip.NewWriter(&bomb)
+
+	zeros := make([]byte, 1<<20)
+	for range (maxFixtureBytes >> 20) + 1 {
+		if _, err := bw.Write(zeros); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := bw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := readGzipReader(&bomb, "bomb.jsonl.gz"); !errors.Is(err, errFixtureTooLarge) {
+		t.Fatalf("readGzipReader(bomb) err = %v, want errFixtureTooLarge", err)
 	}
 }

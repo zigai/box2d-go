@@ -236,7 +236,7 @@ func (d DistanceJoint) SpringForceRange() (float32, float32) {
 
 // Set the spring stiffness in Hertz.
 func (d DistanceJoint) SetSpringHertz(hertz float32) {
-	checkInput(IsValidFloat(hertz), "b2IsValidFloat( hertz )")
+	checkInput(IsValidFloat(hertz) && hertz >= 0.0, "b2IsValidFloat( hertz ) && hertz >= 0.0f")
 
 	world := d.Joint.world
 	if world.recording != nil {
@@ -253,7 +253,10 @@ func (d DistanceJoint) SetSpringHertz(hertz float32) {
 
 // Set the spring damping ratio, non-dimensional.
 func (d DistanceJoint) SetSpringDampingRatio(dampingRatio float32) {
-	checkInput(IsValidFloat(dampingRatio), "b2IsValidFloat( dampingRatio )")
+	checkInput(
+		IsValidFloat(dampingRatio) && dampingRatio >= 0.0,
+		"b2IsValidFloat( dampingRatio ) && dampingRatio >= 0.0f",
+	)
 
 	world := d.Joint.world
 	if world.recording != nil {
@@ -360,7 +363,7 @@ func (d DistanceJoint) MotorForce() float32 {
 
 // Set the distance joint maximum motor force, usually in newtons.
 func (d DistanceJoint) SetMaxMotorForce(force float32) {
-	checkInput(IsValidFloat(force), "b2IsValidFloat( force )")
+	checkInput(IsValidFloat(force) && force >= 0.0, "b2IsValidFloat( force ) && force >= 0.0f")
 
 	world := d.Joint.world
 	if world.recording != nil {

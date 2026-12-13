@@ -5,6 +5,7 @@ package box2d
 
 import (
 	"bytes"
+	"math"
 	"math/bits"
 	"runtime"
 	"slices"
@@ -1602,7 +1603,25 @@ func makeSoft(hertz float32, zeta float32, h float32) softness {
 	a2 := float32(h * omega * a1)
 	a3 := float32(1) / (float32(1) + a2)
 
-	return softness{biasRate: omega / a1, massScale: a2 * a3, impulseScale: a3}
+	biasRate := omega / a1
+
+	massScale := a2 * a3
+	if !IsValidFloat(biasRate) || !IsValidFloat(massScale) || !IsValidFloat(a3) {
+		omega64 := 2 * float64(Pi) * float64(hertz)
+		h64 := float64(h)
+		a164 := 2*float64(zeta) + h64*omega64
+		a264 := h64 * omega64 * a164
+		a364 := 1 / (1 + a264)
+		biasRate = float32(omega64 / a164)
+		massScale = float32(a264 * a364)
+		a3 = float32(a364)
+
+		if !IsValidFloat(biasRate) {
+			biasRate = math.MaxFloat32
+		}
+	}
+
+	return softness{biasRate: biasRate, massScale: massScale, impulseScale: a3}
 }
 
 // Report joint events.

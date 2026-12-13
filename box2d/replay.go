@@ -1707,37 +1707,9 @@ type recReplayQueryCtx struct {
 // Open a recording for incremental playback. The player copies the bytes,
 // so you may free or destroy the source buffer immediately after this call.
 func NewReplay(data []byte, workerCount int) (*Replay, error) {
-	if len(data) < 32 {
-		return nil, fmt.Errorf("%w: recording too small", ErrCorrupt)
-	}
-	// Validate the header before copying anything
-	magic := binary.LittleEndian.Uint32(data)
-	major := binary.LittleEndian.Uint16(data[4:])
-	minor := binary.LittleEndian.Uint16(data[6:])
-	lengthScale := math.Float32frombits(binary.LittleEndian.Uint32(data[12:]))
-
-	if magic != recMagic {
-		return nil, fmt.Errorf("%w: recording magic 0x%08X", ErrBadMagic, magic)
-	}
-
-	if major != recVersionMajor || minor != recVersionMinor {
-		return nil, fmt.Errorf(
-			"%w: recording %d.%d, runtime %d.%d",
-			ErrVersion,
-			major,
-			minor,
-			recVersionMajor,
-			recVersionMinor,
-		)
-	}
-
-	if data[18] != 0 {
-		return nil, fmt.Errorf("%w: big-endian recording", ErrLayout)
-	}
-
-	snapshotSize := binary.LittleEndian.Uint64(data[24:])
-	if snapshotSize == 0 || snapshotSize > uint64(len(data)-32) {
-		return nil, fmt.Errorf("%w: missing or oversized snapshot", ErrCorrupt)
+	lengthScale, snapshotSize, err := validateReplayHeader(data)
+	if err != nil {
+		return nil, err
 	}
 
 	headerEnd := 32 + int(snapshotSize)
@@ -1765,9 +1737,7 @@ func NewReplay(data []byte, workerCount int) (*Replay, error) {
 	// Override the global length scale with the recording's so replay reproduces the same constants.
 	// This is global engine state and affects the caller's other worlds, so the previous value was
 	// captured above and is restored in Destroy.
-	if lengthScale > 0 {
-		SetLengthUnitsPerMeter(lengthScale)
-	}
+	SetLengthUnitsPerMeter(lengthScale)
 
 	recScanFile(player)
 
@@ -4419,4 +4389,46 @@ func (r *Replay) drawQueryHitPlanes(q *recDrawQuery, draw *DebugDraw) {
 			draw.DrawLine(point, np, ColorOrange)
 		}
 	}
+}
+
+func validateReplayHeader(data []byte) (float32, uint64, error) {
+	if len(data) < 32 {
+		return 0, 0, fmt.Errorf("%w: recording too small", ErrCorrupt)
+	}
+
+	// Validate the header before copying anything
+	magic := binary.LittleEndian.Uint32(data)
+	major := binary.LittleEndian.Uint16(data[4:])
+	minor := binary.LittleEndian.Uint16(data[6:])
+	lengthScale := math.Float32frombits(binary.LittleEndian.Uint32(data[12:]))
+
+	if magic != recMagic {
+		return 0, 0, fmt.Errorf("%w: recording magic 0x%08X", ErrBadMagic, magic)
+	}
+
+	if major != recVersionMajor || minor != recVersionMinor {
+		return 0, 0, fmt.Errorf(
+			"%w: recording %d.%d, runtime %d.%d",
+			ErrVersion,
+			major,
+			minor,
+			recVersionMajor,
+			recVersionMinor,
+		)
+	}
+
+	if data[18] != 0 {
+		return 0, 0, fmt.Errorf("%w: big-endian recording", ErrLayout)
+	}
+
+	if !IsValidFloat(lengthScale) || lengthScale <= 0 || !IsValidFloat(huge*lengthScale) {
+		return 0, 0, fmt.Errorf("%w: invalid length scale", ErrCorrupt)
+	}
+
+	snapshotSize := binary.LittleEndian.Uint64(data[24:])
+	if snapshotSize == 0 || snapshotSize > uint64(len(data)-32) {
+		return 0, 0, fmt.Errorf("%w: missing or oversized snapshot", ErrCorrupt)
+	}
+
+	return lengthScale, snapshotSize, nil
 }

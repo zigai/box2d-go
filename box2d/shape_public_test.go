@@ -595,3 +595,33 @@ func TestShapePublicShapeCasts(t *testing.T) {
 		)
 	}
 }
+
+func TestMakeOffsetBoxRejectsNonPositiveSizes(t *testing.T) {
+	cases := []struct {
+		name       string
+		halfWidth  float32
+		halfHeight float32
+	}{
+		{"negative_width", -1, 1},
+		{"negative_height", 1, -1},
+		{"zero_width", 0, 1},
+		{"zero_height", 1, 0},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			requireAssertPanic(t, "MakeOffsetBox", func() {
+				box2d.MakeOffsetBox(tc.halfWidth, tc.halfHeight, box2d.Vec2{}, box2d.RotIdentity)
+			})
+			requireAssertPanic(t, "MakeOffsetRoundedBox", func() {
+				box2d.MakeOffsetRoundedBox(
+					tc.halfWidth,
+					tc.halfHeight,
+					box2d.Vec2{},
+					box2d.RotIdentity,
+					0.1,
+				)
+			})
+		})
+	}
+}

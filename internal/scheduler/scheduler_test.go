@@ -5,6 +5,7 @@ package scheduler
 
 import (
 	"reflect"
+	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -288,4 +289,46 @@ func TestSchedulerCallbackLifetimeDestroyUnclaimed(t *testing.T) {
 	}
 
 	requireSchedulerCallbacksReleased(t, s)
+}
+
+func TestSchedulerResetReuseInflightTask(t *testing.T) {
+	s := New(2, 16)
+	defer s.Destroy()
+
+	entered := make(chan struct{})
+	release := make(chan struct{})
+
+	var first, second atomic.Int32
+
+	finishFirst := s.Enqueue(func() {
+		close(entered)
+		<-release
+		first.Store(1)
+	})
+
+	<-entered
+	s.Reset()
+	finishSecond := s.Enqueue(func() { second.Store(1) })
+
+	close(release)
+
+	deadline := time.Now().Add(10 * time.Second)
+	for s.tasks[0].status.Load() != int32(taskComplete) {
+		if time.Now().After(deadline) {
+			t.Fatal("first task never completed")
+		}
+
+		runtime.Gosched()
+	}
+
+	finishFirst()
+	finishSecond()
+
+	if first.Load() != 1 {
+		t.Fatalf("first task ran %d times, want 1", first.Load())
+	}
+
+	if second.Load() != 1 {
+		t.Fatalf("second-batch task ran %d times, want 1", second.Load())
+	}
 }

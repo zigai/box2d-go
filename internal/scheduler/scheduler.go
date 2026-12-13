@@ -5,6 +5,7 @@ package scheduler
 
 import (
 	"fmt"
+	"sync"
 	"sync/atomic"
 
 	"github.com/zigai/box2d-go/internal/core"
@@ -23,6 +24,7 @@ type taskStatus int
 type task struct {
 	callback func()
 	status   atomic.Int32
+	seq      atomic.Uint64
 }
 
 type workerContext struct {
@@ -31,12 +33,14 @@ type workerContext struct {
 }
 
 type Scheduler struct {
+	mu             sync.Mutex
 	threads        []*thread
 	workerContexts []workerContext
 	workerCount    int
 	threadCount    int
 	tasks          []task
 	nextSlot       atomic.Int32
+	taskLimit      atomic.Int32
 	taskSemaphore  *semaphore
 	shutdown       atomic.Int32
 }
@@ -93,7 +97,7 @@ func (s *Scheduler) Destroy() {
 		s.threads[i] = nil
 	}
 
-	for i := range int(s.nextSlot.Load()) {
+	for i := range s.tasks {
 		s.tasks[i].callback = nil
 	}
 
@@ -101,24 +105,64 @@ func (s *Scheduler) Destroy() {
 }
 
 func (s *Scheduler) Reset() {
-	for i := range int(s.nextSlot.Load()) {
-		s.tasks[i].callback = nil
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	limit := int(s.taskLimit.Load())
+	maxClaimed := -1
+
+	for i := range limit {
+		t := &s.tasks[i]
+		if t.status.CompareAndSwap(int32(taskPending), int32(taskFree)) {
+			t.callback = nil
+			continue
+		}
+
+		if t.status.Load() == int32(taskClaimed) {
+			maxClaimed = i
+		}
 	}
 
+	s.taskLimit.Store(int32(maxClaimed + 1))
 	s.nextSlot.Store(0)
 }
 
 // Enqueue schedules callback and returns a function that blocks until it has run,
 // helping with pending tasks while it waits.
 func (s *Scheduler) Enqueue(callback func()) func() {
-	slot := int(s.nextSlot.Add(1) - 1)
-	core.Assert(slot < len(s.tasks), "slot < B2_MAX_TASKS")
-	task := &s.tasks[slot]
-	task.callback = callback
-	task.status.Store(int32(taskPending))
+	s.mu.Lock()
+
+	n := len(s.tasks)
+	start := int(s.nextSlot.Load())
+	slot := -1
+
+	for offset := range n {
+		idx := (start + offset) % n
+		st := s.tasks[idx].status.Load()
+
+		if st == int32(taskFree) || st == int32(taskComplete) {
+			slot = idx
+			break
+		}
+	}
+
+	core.Assert(slot >= 0, "slot < B2_MAX_TASKS")
+
+	t := &s.tasks[slot]
+	seq := t.seq.Add(1)
+	t.callback = callback
+
+	if slot+1 > int(s.taskLimit.Load()) {
+		s.taskLimit.Store(int32(slot + 1))
+	}
+
+	s.nextSlot.Store(int32((slot + 1) % n))
+	t.status.Store(int32(taskPending))
+	s.mu.Unlock()
+
 	signalSemaphore(s.taskSemaphore)
 
-	return func() { s.finishTask(task) }
+	return func() { s.finishTask(t, seq) }
 }
 
 // WorkerDone returns, for each live worker goroutine, a channel closed when it exits.
@@ -136,6 +180,9 @@ func (s *Scheduler) WorkerDone() []<-chan struct{} {
 
 // RetainsCallbacks reports whether any task slot still references its callback.
 func (s *Scheduler) RetainsCallbacks() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	for i := range s.tasks {
 		if s.tasks[i].callback != nil {
 			return true
@@ -146,7 +193,7 @@ func (s *Scheduler) RetainsCallbacks() bool {
 }
 
 func (s *Scheduler) executeOne() bool {
-	taskCount := int(s.nextSlot.Load())
+	taskCount := int(s.taskLimit.Load())
 	for i := range taskCount {
 		task := &s.tasks[i]
 		if !task.status.CompareAndSwap(int32(taskPending), int32(taskClaimed)) {
@@ -163,12 +210,21 @@ func (s *Scheduler) executeOne() bool {
 	return false
 }
 
-func (s *Scheduler) finishTask(task *task) {
+func (s *Scheduler) finishTask(task *task, seq uint64) {
 	if task == nil {
 		return
 	}
 
-	for task.status.Load() != int32(taskComplete) {
+	for {
+		status := task.status.Load()
+		if task.seq.Load() != seq {
+			return
+		}
+
+		if status == int32(taskComplete) || status == int32(taskFree) {
+			return
+		}
+
 		if !s.executeOne() {
 			timer.Yield()
 		}

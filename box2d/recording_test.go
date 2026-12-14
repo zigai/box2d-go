@@ -1756,7 +1756,6 @@ const recordingTraceSchema = "transform,canonicalState,moveCount,moveHash,sensor
 
 var recordingTraceFields = strings.Split(recordingTraceSchema, ",")
 
-//nolint:err113 // Local test decoding failures are only reported, never matched by identity.
 func recordingDecodeHistory(data []byte) ([][14]uint64, error) {
 	if len(data)%(14*8) != 0 {
 		return nil, errors.New("incomplete recording trace row")
@@ -1882,7 +1881,6 @@ func (trace *recordingTrace) readTransformRecord(
 	latest.hashSeen = true
 }
 
-//nolint:err113 // Local test decoding failures are only reported, never matched by identity.
 func recordingDecodeTransforms(raw []byte) ([]recordingTransformBits, error) {
 	if len(raw) < 5 || (raw[0] != 4 && raw[0] != 8) {
 		return nil, errors.New("invalid position width")

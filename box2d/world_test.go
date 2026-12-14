@@ -51,7 +51,7 @@ func worldEncodeSteps(hashes []uint64) []byte {
 
 func worldDecodeSteps(data []byte) ([]uint64, error) {
 	if len(data)%8 != 0 {
-		return nil, fmt.Errorf( //nolint:err113 // Test error; callers never match it.
+		return nil, fmt.Errorf(
 			"incomplete step hash: %d bytes",
 			len(data),
 		)

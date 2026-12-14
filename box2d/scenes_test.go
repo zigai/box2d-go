@@ -271,7 +271,6 @@ func encodeSceneBundle(full map[int][]byte, width int) []byte {
 	return data
 }
 
-//nolint:err113 // Test-only decoding diagnostics; consumers report the failure, not its identity.
 func decodeSceneBundle(p []byte, width int) (map[int][]byte, error) {
 	stride := 2*width + 12
 	states := make(map[int][]byte, len(sceneSteps))
@@ -328,7 +327,7 @@ func parseSceneRecord(line []byte) (sceneRecord, error) {
 
 	token, err := dec.Token()
 	if err != nil || token != json.Delim('{') {
-		return record, errors.New( //nolint:err113 // Test codec error; callers never match it.
+		return record, errors.New(
 			"invalid record object",
 		)
 	}
@@ -346,19 +345,19 @@ func parseSceneRecord(line []byte) (sceneRecord, error) {
 	}
 
 	if len(seen) != 3 {
-		return record, errors.New( //nolint:err113 // Test codec error; callers never match it.
+		return record, errors.New(
 			"missing record key",
 		)
 	}
 
 	if _, err := dec.Token(); err != io.EOF {
-		return record, errors.New( //nolint:err113 // Test codec error; callers never match it.
+		return record, errors.New(
 			"trailing record data",
 		)
 	}
 
 	if record.Key == "" {
-		return record, errors.New( //nolint:err113 // Test codec error; callers never match it.
+		return record, errors.New(
 			"empty record key",
 		)
 	}
@@ -381,7 +380,7 @@ func validateSceneValue(record sceneRecord, width int) error {
 		length = 2 * width
 	case "bool":
 		if record.Value != "0" && record.Value != "1" {
-			return errors.New( //nolint:err113 // Test codec error; callers never match it.
+			return errors.New(
 				"invalid bool",
 			)
 		}
@@ -394,7 +393,7 @@ func validateSceneValue(record sceneRecord, width int) error {
 
 		return nil
 	default:
-		return errors.New( //nolint:err113 // Test codec error; callers never match it.
+		return errors.New(
 			"unknown primitive type",
 		)
 	}
@@ -942,7 +941,7 @@ func decodeSceneRecordField(dec *json.Decoder, record *sceneRecord, seen map[str
 
 	key, ok := token.(string)
 	if !ok || seen[key] {
-		return errors.New( //nolint:err113 // Test codec error; callers never match it.
+		return errors.New(
 			"duplicate record key",
 		)
 	}
@@ -962,7 +961,7 @@ func decodeSceneRecordField(dec *json.Decoder, record *sceneRecord, seen map[str
 	case "v":
 		record.Value = value
 	default:
-		return errors.New( //nolint:err113 // Test codec error; callers never match it.
+		return errors.New(
 			"unknown record key",
 		)
 	}
@@ -972,14 +971,14 @@ func decodeSceneRecordField(dec *json.Decoder, record *sceneRecord, seen map[str
 
 func validateScenePrimitive(fields []string, length int, count int) error {
 	if len(fields) != count {
-		return errors.New( //nolint:err113 // Test codec error; callers never match it.
+		return errors.New(
 			"invalid primitive components",
 		)
 	}
 
 	for _, field := range fields {
 		if len(field) != length {
-			return errors.New( //nolint:err113 // Test codec error; callers never match it.
+			return errors.New(
 				"invalid primitive width",
 			)
 		}

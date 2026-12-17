@@ -97,7 +97,7 @@ func CreateTileWorld(context *SampleContext) Sampler {
 	)
 
 	period := float32(tilePeriod)
-	omega := 2.0 * box2d.Pi / period //nolint:mnd // Two pi is one full angular cycle.
+	omega := 2.0 * box2d.Pi / period
 
 	cycleCount := 600
 	if isDebug {
@@ -144,7 +144,7 @@ func CreateTileWorld(context *SampleContext) Sampler {
 	humanIndex := 0
 
 	for cycleIndex := range s.cycleCount {
-		xbase := (0.5+float32(cycleIndex))*s.period + xStart //nolint:mnd // One half selects the cycle midpoint.
+		xbase := (0.5+float32(cycleIndex))*s.period + xStart
 
 		remainder := cycleIndex % sceneCycleKinds
 		switch remainder {
@@ -246,7 +246,7 @@ func (s *TileWorld) Step() {
 		cycleMidpoint   = 0.5
 	)
 
-	span := 0.5 * (s.period * float32(s.cycleCount)) //nolint:mnd // One half converts the full world width to its span.
+	span := 0.5 * (s.period * float32(s.cycleCount))
 
 	timeStep := float32(0.0)
 	if s.context.hertz > 0.0 {

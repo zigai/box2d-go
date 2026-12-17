@@ -219,9 +219,7 @@ func ConvertViewToScreen(camera *Camera, viewPoint box2d.Vec2) box2d.Vec2 {
 
 	extents := box2d.Vec2{X: camera.zoom * ratio, Y: camera.zoom}
 
-	//nolint:mnd // The factor 2 converts horizontal half-extent to full width.
 	u := (viewPoint.X + extents.X) / (2.0 * extents.X)
-	//nolint:mnd // The factor 2 converts vertical half-extent to full height.
 	v := (viewPoint.Y + extents.Y) / (2.0 * extents.Y)
 
 	return box2d.Vec2{X: u * w, Y: (1.0 - v) * h}
@@ -306,19 +304,15 @@ func buildProjectionMatrix(camera *Camera, m *[16]float32, zBias float32) {
 	ratio := camera.width / camera.height
 	extents := box2d.Vec2{X: camera.zoom * ratio, Y: camera.zoom}
 
-	//nolint:mnd // The factor 2 converts horizontal half-extent to full width.
 	w := 2.0 * extents.X
-	//nolint:mnd // The factor 2 converts vertical half-extent to full height.
 	h := 2.0 * extents.Y
 
-	//nolint:mnd // Orthographic projection maps the full width onto [-1, 1].
 	m[0] = 2.0 / w
 	m[1] = 0.0
 	m[2] = 0.0
 	m[3] = 0.0
 
 	m[4] = 0.0
-	//nolint:mnd // Orthographic projection maps the full height onto [-1, 1].
 	m[5] = 2.0 / h
 	m[6] = 0.0
 	m[7] = 0.0
